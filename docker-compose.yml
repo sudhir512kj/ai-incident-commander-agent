@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      - POSTGRES_URI=postgresql://incident:incident@postgres:5432/incident_commander
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    volumes:
+      - ./audit_log.jsonl:/app/audit_log.jsonl
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  demo-ui:
+    image: python:3.11-slim
+    working_dir: /app
+    command: python demo/demo_server.py
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+    environment:
+      - DEMO_PORT=8080
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: incident
+      POSTGRES_PASSWORD: incident
+      POSTGRES_DB: incident_commander
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incident -d incident_commander"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,100 @@
+name: Bug Report
+description: Something is broken or behaving unexpectedly
+title: "fix: <short description>"
+labels: [bug]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please fill out all sections to help us reproduce and fix it quickly.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - Triage Agent
+        - Diagnostics Agent
+        - Remediation Planner
+        - Execution Engine
+        - Sandbox (Modal)
+        - HITL / Slack
+        - FastAPI Server
+        - MCP Servers
+        - Guardrails / Safety
+        - ChromaDB / Runbooks
+        - Demo / CLI
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical (system down / data loss)
+        - High (major feature broken)
+        - Medium (degraded behavior)
+        - Low (cosmetic / minor)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear description of what went wrong.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start server with `python main.py`
+        2. POST to `/api/v1/alert` with payload `{...}`
+        3. See error in logs
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / Error Output
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: |
+        - Python version: 3.11.x
+        - OS: macOS 14 / Ubuntu 22.04
+        - LLM_PROVIDER: openai
+        - SANDBOX_MODE: dry_run / local / modal
+        - Relevant .env settings (no secrets)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before Submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: I have not included any API keys, secrets, or PII
+          required: true

@@ -1,0 +1,42 @@
+name: Runbook / Documentation
+description: Add or update a runbook, architecture doc, or operational guide
+title: "docs: <short description>"
+labels: [documentation]
+assignees: []
+
+body:
+  - type: dropdown
+    id: doc_type
+    attributes:
+      label: Documentation Type
+      options:
+        - New Runbook (knowledge/runbook_store.py)
+        - Architecture Update (docs/ARCHITECTURE.md)
+        - API Reference (docs/API_REFERENCE.md)
+        - Operations Guide (docs/OPERATIONS.md)
+        - Workflow Documentation (docs/WORKFLOW.md)
+        - README
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What needs to be documented?
+    validations:
+      required: true
+
+  - type: textarea
+    id: content
+    attributes:
+      label: Proposed Content / Outline
+      description: Draft content or outline for the documentation.
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before Submitting
+      options:
+        - label: No secrets, API keys, or internal hostnames included
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Operations Guide
+    url: https://github.com/sudhir512kj/ai-incident-commander-agent/blob/main/docs/OPERATIONS.md
+    about: Setup, deployment, and troubleshooting guide
+  - name: Architecture Deep Dive
+    url: https://github.com/sudhir512kj/ai-incident-commander-agent/blob/main/docs/ARCHITECTURE.md
+    about: Component map, data flow, and safety architecture

@@ -1,0 +1,29 @@
+AI Incident Commander & Auto-Remediation Agent
+Copyright 2025 Sudhir Meena (github.com/sudhir512kj)
+
+This product is licensed under the Apache License, Version 2.0.
+You may obtain a copy of the License at:
+http://www.apache.org/licenses/LICENSE-2.0
+
+---
+
+This software includes the following third-party components,
+each governed by their respective licenses:
+
+- LangGraph (MIT) — https://github.com/langchain-ai/langgraph
+- LangChain (MIT) — https://github.com/langchain-ai/langchain
+- FastAPI (MIT) — https://github.com/tiangolo/fastapi
+- ChromaDB (Apache 2.0) — https://github.com/chroma-core/chroma
+- Modal (Apache 2.0) — https://github.com/modal-labs/modal-client
+- Pydantic (MIT) — https://github.com/pydantic/pydantic
+- Uvicorn (BSD) — https://github.com/encode/uvicorn
+- Slack Bolt (MIT) — https://github.com/slackapi/bolt-python
+- Langfuse (MIT) — https://github.com/langfuse/langfuse
+- psutil (BSD) — https://github.com/giampaolo/psutil
+
+---
+
+If you distribute a Derivative Work of this software, you must:
+1. Include a copy of this NOTICE file
+2. Clearly state all modifications made to the original source
+3. Retain all copyright, patent, and trademark notices

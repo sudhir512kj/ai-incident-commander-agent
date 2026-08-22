@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Incident Commander — Demo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; }
+a { color: #58a6ff; }
+
+/* Layout */
+.header { background: #161b22; border-bottom: 1px solid #30363d; padding: 16px 32px; display: flex; align-items: center; gap: 16px; }
+.header h1 { font-size: 20px; font-weight: 600; }
+.header .badge { background: #1f6feb; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+.header .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.container { display: grid; grid-template-columns: 380px 1fr; gap: 0; height: calc(100vh - 57px); }
+
+/* Left panel */
+.left-panel { background: #161b22; border-right: 1px solid #30363d; overflow-y: auto; display: flex; flex-direction: column; }
+.panel-title { padding: 16px 20px 12px; font-size: 12px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid #21262d; }
+
+/* Scenario cards */
+.scenario-card { padding: 14px 20px; border-bottom: 1px solid #21262d; cursor: pointer; transition: background .15s; }
+.scenario-card:hover { background: #1c2128; }
+.scenario-card.active { background: #1c2128; border-left: 3px solid #1f6feb; }
+.scenario-card .sc-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.scenario-card .sc-meta { font-size: 11px; color: #8b949e; display: flex; gap: 8px; align-items: center; }
+.sev-badge { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+.sev-critical { background: #da3633; color: #fff; }
+.sev-high { background: #d29922; color: #000; }
+.sev-medium { background: #388bfd; color: #fff; }
+
+/* Alert form */
+.alert-form { padding: 16px 20px; border-bottom: 1px solid #21262d; }
+.alert-form h3 { font-size: 12px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+.form-group { margin-bottom: 10px; }
+.form-group label { display: block; font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
+  color: #e6edf3; padding: 7px 10px; font-size: 12px; font-family: inherit;
+}
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none; border-color: #1f6feb;
+}
+.btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .15s; }
+.btn:hover { opacity: .85; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: #1f6feb; color: #fff; width: 100%; }
+.btn-approve { background: #238636; color: #fff; flex: 1; }
+.btn-reject { background: #da3633; color: #fff; flex: 1; }
+
+/* Right panel */
+.right-panel { overflow-y: auto; padding: 24px 32px; }
+.right-panel h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+/* Workflow timeline */
+.workflow { display: flex; align-items: flex-start; gap: 0; margin-bottom: 28px; overflow-x: auto; padding-bottom: 8px; }
+.wf-step { display: flex; flex-direction: column; align-items: center; min-width: 110px; }
+.wf-node { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2px solid #30363d; background: #161b22; position: relative; z-index: 1; }
+.wf-node.done { border-color: #238636; background: #0d2818; }
+.wf-node.active { border-color: #1f6feb; background: #0c1e3a; animation: pulse 1.5s infinite; }
+.wf-node.waiting { border-color: #d29922; background: #2a1f00; }
+.wf-node.error { border-color: #da3633; background: #2a0d0d; }
+.wf-label { font-size: 10px; color: #8b949e; margin-top: 6px; text-align: center; max-width: 90px; }
+.wf-connector { flex: 1; height: 2px; background: #30363d; margin-top: 19px; min-width: 20px; }
+.wf-connector.done { background: #238636; }
+
+/* Info cards */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.info-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; }
+.info-card .ic-label { font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+.info-card .ic-value { font-size: 15px; font-weight: 600; }
+.ic-value.critical { color: #f85149; }
+.ic-value.high { color: #d29922; }
+.ic-value.ok { color: #3fb950; }
+.ic-value.pending { color: #388bfd; }
+
+/* Sections */
+.section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+.section h3 { font-size: 13px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.section-body { font-size: 13px; line-height: 1.6; color: #c9d1d9; }
+
+/* Remediation plan */
+.plan-step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #21262d; }
+.plan-step:last-child { border-bottom: none; }
+.step-num { width: 24px; height: 24px; border-radius: 50%; background: #1f6feb22; border: 1px solid #1f6feb; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #58a6ff; flex-shrink: 0; }
+.step-body { flex: 1; }
+.step-cmd { font-family: 'Courier New', monospace; font-size: 12px; background: #0d1117; padding: 3px 8px; border-radius: 4px; color: #79c0ff; display: inline-block; margin-bottom: 4px; }
+.step-desc { font-size: 12px; color: #8b949e; }
+.risk-badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+.risk-low { background: #0d2818; color: #3fb950; border: 1px solid #238636; }
+.risk-medium { background: #2a1f00; color: #d29922; border: 1px solid #9e6a03; }
+.risk-high { background: #2a0d0d; color: #f85149; border: 1px solid #da3633; }
+
+/* HITL gate */
+.hitl-gate { background: #161b22; border: 2px solid #d29922; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+.hitl-gate h3 { color: #d29922; font-size: 15px; margin-bottom: 8px; }
+.hitl-gate p { font-size: 13px; color: #8b949e; margin-bottom: 16px; }
+.hitl-actions { display: flex; gap: 10px; }
+.hitl-notes { width: 100%; margin-bottom: 10px; }
+
+/* Post-mortem */
+.post-mortem { font-size: 13px; line-height: 1.7; white-space: pre-wrap; color: #c9d1d9; }
+.post-mortem h2 { font-size: 15px; color: #e6edf3; margin: 12px 0 6px; }
+
+/* Audit log */
+.audit-entry { font-family: 'Courier New', monospace; font-size: 11px; padding: 6px 10px; border-bottom: 1px solid #21262d; color: #8b949e; }
+.audit-entry .ae-event { color: #79c0ff; font-weight: 600; }
+.audit-entry .ae-ok { color: #3fb950; }
+.audit-entry .ae-fail { color: #f85149; }
+
+/* Metrics bar */
+.metrics-bar { display: flex; gap: 16px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 20px; margin-bottom: 20px; }
+.metric { text-align: center; }
+.metric .m-val { font-size: 22px; font-weight: 700; color: #58a6ff; }
+.metric .m-label { font-size: 11px; color: #8b949e; }
+
+/* Spinner */
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #30363d; border-top-color: #58a6ff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 60px 20px; color: #8b949e; }
+.empty-state .es-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state p { font-size: 14px; }
+
+/* Toast */
+.toast { position: fixed; bottom: 24px; right: 24px; background: #238636; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.toast.error { background: #da3633; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid #30363d; margin-bottom: 20px; }
+.tab { padding: 8px 18px; font-size: 13px; cursor: pointer; color: #8b949e; border-bottom: 2px solid transparent; transition: color .15s; }
+.tab:hover { color: #e6edf3; }
+.tab.active { color: #e6edf3; border-bottom-color: #1f6feb; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="status-dot" id="serverDot"></span>
+  <h1>🚨 AI Incident Commander</h1>
+  <span class="badge">v2.0.0</span>
+  <span style="margin-left:auto;font-size:12px;color:#8b949e;" id="serverStatus">Connecting...</span>
+</div>
+
+<div class="container">
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-title">Preset Scenarios</div>
+
+    <div class="scenario-card" onclick="loadScenario(0)">
+      <div class="sc-title">💥 OOM Kill — Payment Service</div>
+      <div class="sc-meta"><span class="sev-badge sev-critical">P1 CRITICAL</span> pagerduty</div>
+    </div>
+    <div class="scenario-card" onclick="loadScenario(1)">
+      <div class="sc-title">🔄 CrashLoopBackOff — Auth Service</div>
+      <div class="sc-meta"><span class="sev-badge sev-critical">P1 CRITICAL</span> datadog</div>
+    </div>
+    <div class="scenario-card" onclick="loadScenario(2)">
+      <div class="sc-title">⚡ High Latency — API Gateway</div>
+      <div class="sc-meta"><span class="sev-badge sev-high">P2 HIGH</span> cloudwatch</div>
+    </div>
+    <div class="scenario-card" onclick="loadScenario(3)">
+      <div class="sc-title">💾 Disk Pressure — Order Service</div>
+      <div class="sc-meta"><span class="sev-badge sev-high">P2 HIGH</span> pagerduty · rejection demo</div>
+    </div>
+    <div class="scenario-card" onclick="loadScenario(4)">
+      <div class="sc-title">🗄️ DB Replica Lag — Inventory</div>
+      <div class="sc-meta"><span class="sev-badge sev-medium">P3 MEDIUM</span> datadog</div>
+    </div>
+
+    <div class="alert-form">
+      <h3>Custom Alert</h3>
+      <div class="form-group">
+        <label>Source</label>
+        <select id="f-source">
+          <option>pagerduty</option><option>datadog</option><option>cloudwatch</option><option>manual</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Service</label>
+        <input id="f-service" type="text" placeholder="my-service" value="payment-service">
+      </div>
+      <div class="form-group">
+        <label>Severity</label>
+        <select id="f-severity">
+          <option value="critical">critical</option>
+          <option value="high">high</option>
+          <option value="medium">medium</option>
+          <option value="low">low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Alert Message</label>
+        <textarea id="f-message" placeholder="Describe the incident...">OOMKilled: pod restarted 5 times in 10 minutes</textarea>
+      </div>
+      <button class="btn btn-primary" onclick="triggerAlert()" id="triggerBtn">
+        🚨 Trigger Incident
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel" id="rightPanel">
+    <div class="empty-state">
+      <div class="es-icon">🛡️</div>
+      <p>Select a scenario or trigger a custom alert to start the demo.</p>
+      <p style="margin-top:8px;font-size:12px;">The full LangGraph workflow will run: Triage → Diagnostics → Planning → HITL → Execution → Post-Mortem</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+
+const SCENARIOS = [
+  { source:'pagerduty', service:'payment-service', severity:'critical',
+    message:'OOMKilled: payment-service pod restarted 5 times in 10 minutes. Memory usage at 98%.',
+    metadata:{namespace:'production',pod:'payment-service-7d9f8b-xk2p1'} },
+  { source:'datadog', service:'auth-service', severity:'critical',
+    message:'CrashLoopBackOff detected on auth-service. DB connection pool exhausted (500/500 connections).',
+    metadata:{namespace:'production',deployment:'auth-service'} },
+  { source:'cloudwatch', service:'api-gateway', severity:'high',
+    message:'P99 latency spiked to 8500ms (threshold: 2000ms). Error rate 12%. Downstream dependency failure suspected.',
+    metadata:{namespace:'production',region:'us-east-1'} },
+  { source:'pagerduty', service:'order-service', severity:'high',
+    message:'Node disk pressure detected. order-service pods pending. PVC usage at 95%.',
+    metadata:{namespace:'production',node:'worker-node-3'} },
+  { source:'datadog', service:'inventory-service', severity:'medium',
+    message:'PostgreSQL replica lag exceeded 30s. Read queries degraded. Primary at 100% CPU.',
+    metadata:{namespace:'production',db:'inventory-postgres'} },
+];
+
+let currentIncident = null;
+
+function loadScenario(i) {
+  document.querySelectorAll('.scenario-card').forEach((c,j) => c.classList.toggle('active', i===j));
+  const s = SCENARIOS[i];
+  document.getElementById('f-source').value = s.source;
+  document.getElementById('f-service').value = s.service;
+  document.getElementById('f-severity').value = s.severity;
+  document.getElementById('f-message').value = s.message;
+}
+
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function sevColor(sev) {
+  if (!sev) return '';
+  const s = sev.toLowerCase();
+  if (s.includes('p1') || s.includes('critical')) return 'critical';
+  if (s.includes('p2') || s.includes('high')) return 'high';
+  return 'ok';
+}
+
+function renderWorkflow(stage) {
+  // stages: triage, diagnostics, planner, hitl, execute, post_mortem, done
+  const steps = [
+    {id:'triage', label:'Triage', icon:'🔍'},
+    {id:'diagnostics', label:'Diagnostics', icon:'🔬'},
+    {id:'planner', label:'Planner', icon:'📋'},
+    {id:'hitl', label:'HITL Gate', icon:'👤'},
+    {id:'execute', label:'Execution', icon:'⚙️'},
+    {id:'post_mortem', label:'Post-Mortem', icon:'📝'},
+  ];
+  const order = steps.map(s => s.id);
+  const stageIdx = order.indexOf(stage);
+
+  let html = '<div class="workflow">';
+  steps.forEach((s, i) => {
+    let cls = 'wf-node';
+    if (i < stageIdx) cls += ' done';
+    else if (i === stageIdx) cls += ' active';
+    if (stage === 'hitl' && s.id === 'hitl') cls = 'wf-node waiting';
+    if (stage === 'done') cls = 'wf-node done';
+    html += `<div class="wf-step"><div class="${cls}">${s.icon}</div><div class="wf-label">${s.label}</div></div>`;
+    if (i < steps.length - 1) {
+      html += `<div class="wf-connector${i < stageIdx || stage==='done' ? ' done' : ''}"></div>`;
+    }
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderPlan(plan) {
+  if (!plan || !plan.length) return '<p style="color:#8b949e;font-size:13px;">No steps planned.</p>';
+  return plan.map(s => `
+    <div class="plan-step">
+      <div class="step-num">${s.step}</div>
+      <div class="step-body">
+        <div><span class="step-cmd">${s.command_key}</span> <span class="risk-badge risk-${s.risk_level||'low'}">${s.risk_level||'low'}</span></div>
+        <div class="step-desc">${s.description}</div>
+        ${s.params ? `<div style="font-size:11px;color:#6e7681;margin-top:3px;">params: ${JSON.stringify(s.params)}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function renderHITLGate(incident) {
+  return `
+    <div class="hitl-gate">
+      <h3>👤 Human Approval Required</h3>
+      <p>Review the remediation plan above. Approve to execute or reject to skip execution and generate post-mortem only.</p>
+      <textarea class="form-group hitl-notes" id="hitlNotes" placeholder="Add notes (optional)..." rows="2"
+        style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:8px;font-size:12px;margin-bottom:10px;"></textarea>
+      <div class="hitl-actions">
+        <button class="btn btn-approve" onclick="submitDecision('approved')">✅ Approve Remediation</button>
+        <button class="btn btn-reject" onclick="submitDecision('rejected')">❌ Reject</button>
+      </div>
+    </div>`;
+}
+
+function renderExecutedSteps(steps) {
+  if (!steps || !steps.length) return '<p style="color:#8b949e;font-size:13px;">No steps executed.</p>';
+  return steps.map(s => {
+    const ok = s.result && s.result.status === 'success';
+    return `<div class="plan-step">
+      <div class="step-num" style="border-color:${ok?'#238636':'#da3633'}">${s.step}</div>
+      <div class="step-body">
+        <div><span class="step-cmd">${s.command_key}</span>
+          <span style="font-size:11px;color:${ok?'#3fb950':'#f85149'};margin-left:8px;">${ok?'✓ success':'✗ failed'}</span>
+        </div>
+        ${s.result && s.result.command ? `<div class="step-desc" style="font-family:monospace;font-size:11px;">${s.result.command}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function triggerAlert() {
+  const btn = document.getElementById('triggerBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Running workflow...';
+
+  const payload = {
+    source: document.getElementById('f-source').value,
+    service: document.getElementById('f-service').value,
+    severity: document.getElementById('f-severity').value,
+    message: document.getElementById('f-message').value,
+    metadata: {},
+  };
+
+  const panel = document.getElementById('rightPanel');
+  panel.innerHTML = `
+    <div style="padding:40px;text-align:center;color:#8b949e;">
+      <span class="spinner" style="width:24px;height:24px;border-width:3px;"></span>
+      <p style="margin-top:16px;font-size:14px;">Running LangGraph workflow...<br><span style="font-size:12px;">Triage → Diagnostics → Planning</span></p>
+    </div>`;
+
+  try {
+    const resp = await fetch(`${API}/api/v1/alert`, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (!resp.ok) throw new Error(`${resp.status}: ${await resp.text()}`);
+    const data = await resp.json();
+    currentIncident = data;
+
+    // Fetch full state
+    const stateResp = await fetch(`${API}/api/v1/incident/${data.thread_id}`);
+    const state = stateResp.ok ? await stateResp.json() : {};
+
+    renderIncidentView(data, state, 'hitl');
+    showToast(`Incident ${data.incident_id} created — awaiting approval`);
+  } catch(e) {
+    panel.innerHTML = `<div style="padding:40px;color:#f85149;"><b>Error:</b> ${e.message}<br><br>Make sure the API server is running: <code>python main.py</code></div>`;
+    showToast('Failed to trigger alert', true);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '🚨 Trigger Incident';
+}
+
+function renderIncidentView(data, state, stage) {
+  const plan = state.remediation_plan || [];
+  const sev = state.severity || data.severity || '';
+  const panel = document.getElementById('rightPanel');
+
+  panel.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <h2 style="margin:0;">Incident ${data.incident_id || state.incident_id}</h2>
+      <span class="sev-badge sev-${sev.includes('P1')||sev==='critical'?'critical':'high'}">${sev}</span>
+      <span style="margin-left:auto;font-size:12px;color:#8b949e;">${state.created_at||''}</span>
+    </div>
+
+    ${renderWorkflow(stage)}
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('overview')">Overview</div>
+      <div class="tab" onclick="switchTab('diagnostics')">Diagnostics</div>
+      <div class="tab" onclick="switchTab('plan')">Remediation Plan</div>
+      <div class="tab" onclick="switchTab('execution')">Execution</div>
+      <div class="tab" onclick="switchTab('postmortem')">Post-Mortem</div>
+      <div class="tab" onclick="switchTab('audit')">Audit Log</div>
+    </div>
+
+    <div id="tab-overview" class="tab-content active">
+      <div class="cards-grid">
+        <div class="info-card"><div class="ic-label">Incident ID</div><div class="ic-value" style="font-size:13px;">${data.incident_id||state.incident_id||'—'}</div></div>
+        <div class="info-card"><div class="ic-label">Severity</div><div class="ic-value ${sevColor(sev)}">${sev||'—'}</div></div>
+        <div class="info-card"><div class="ic-label">Affected Services</div><div class="ic-value" style="font-size:13px;">${(state.affected_services||[]).join(', ')||'—'}</div></div>
+        <div class="info-card"><div class="ic-label">Tool Source</div><div class="ic-value" style="font-size:13px;">${state.tool_source||'direct'}</div></div>
+        <div class="info-card"><div class="ic-label">Execution Status</div><div class="ic-value ${state.execution_status==='completed'?'ok':''}">${state.execution_status||'pending'}</div></div>
+        <div class="info-card"><div class="ic-label">Human Decision</div><div class="ic-value ${state.human_decision==='approved'?'ok':state.human_decision==='rejected'?'critical':''}">${state.human_decision||'awaiting'}</div></div>
+      </div>
+      <div class="section">
+        <h3>📋 Triage Summary</h3>
+        <div class="section-body">${state.triage_summary||data.triage_summary||'—'}</div>
+      </div>
+      <div class="section">
+        <h3>💥 Blast Radius</h3>
+        <div class="section-body">${state.blast_radius||'—'}</div>
+      </div>
+      ${stage === 'hitl' ? renderHITLGate(data) : ''}
+    </div>
+
+    <div id="tab-diagnostics" class="tab-content">
+      <div class="section">
+        <h3>🔬 Root Cause Analysis</h3>
+        <div class="section-body">${state.root_cause||'—'}</div>
+      </div>
+      <div class="section">
+        <h3>📚 Relevant Runbooks</h3>
+        <div class="section-body">${(state.relevant_runbooks||[]).length ? state.relevant_runbooks.map(r=>`• ${r}`).join('<br>') : 'None found'}</div>
+      </div>
+    </div>
+
+    <div id="tab-plan" class="tab-content">
+      <div class="section">
+        <h3>📋 Remediation Plan</h3>
+        <div class="section-body">${renderPlan(plan)}</div>
+      </div>
+      ${stage === 'hitl' ? renderHITLGate(data) : ''}
+    </div>
+
+    <div id="tab-execution" class="tab-content">
+      <div class="section">
+        <h3>⚙️ Executed Steps</h3>
+        <div class="section-body">${renderExecutedSteps(state.executed_steps)}</div>
+      </div>
+    </div>
+
+    <div id="tab-postmortem" class="tab-content">
+      <div class="section">
+        <h3>📝 Post-Mortem</h3>
+        <div class="section-body post-mortem">${state.post_mortem||'Not yet generated.'}</div>
+      </div>
+    </div>
+
+    <div id="tab-audit" class="tab-content">
+      <div class="section">
+        <h3>🔒 Audit Log</h3>
+        <div id="auditEntries" class="section-body"><span style="color:#8b949e;font-size:12px;">Loading...</span></div>
+      </div>
+    </div>
+  `;
+
+  loadAuditLog();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['overview','diagnostics','plan','execution','postmortem','audit'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  const el = document.getElementById(`tab-${name}`);
+  if (el) el.classList.add('active');
+  if (name === 'audit') loadAuditLog();
+}
+
+async function loadAuditLog() {
+  const el = document.getElementById('auditEntries');
+  if (!el) return;
+  try {
+    const r = await fetch(`${API}/api/v1/audit?limit=30`);
+    const data = await r.json();
+    if (!data.entries.length) { el.innerHTML = '<span style="color:#8b949e;font-size:12px;">No audit entries yet.</span>'; return; }
+    el.innerHTML = data.entries.reverse().map(e => `
+      <div class="audit-entry">
+        <span style="color:#6e7681;">${(e.log_timestamp||'').slice(11,19)}</span>
+        <span class="ae-event"> ${e.event}</span>
+        ${e.incident_id ? `<span style="color:#8b949e;"> [${e.incident_id}]</span>` : ''}
+        ${e.command_key ? `<span style="color:#79c0ff;"> ${e.command_key}</span>` : ''}
+        ${e.result_status ? `<span class="${e.result_status==='success'?'ae-ok':'ae-fail'}"> → ${e.result_status}</span>` : ''}
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = '<span style="color:#8b949e;font-size:12px;">Could not load audit log.</span>';
+  }
+}
+
+async function submitDecision(decision) {
+  if (!currentIncident) return;
+  const notes = document.getElementById('hitlNotes')?.value || '';
+  const icon = decision === 'approved' ? '✅' : '❌';
+
+  document.querySelector('.hitl-gate').innerHTML = `
+    <div style="text-align:center;padding:20px;color:#8b949e;">
+      <span class="spinner" style="width:20px;height:20px;border-width:3px;"></span>
+      <span style="margin-left:8px;">${icon} ${decision} — executing workflow...</span>
+    </div>`;
+
+  try {
+    const resp = await fetch(`${API}/api/v1/approve`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        incident_id: currentIncident.incident_id,
+        thread_id: currentIncident.thread_id,
+        decision, notes,
+      })
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    const result = await resp.json();
+
+    // Fetch final state
+    const stateResp = await fetch(`${API}/api/v1/incident/${currentIncident.thread_id}`);
+    const state = stateResp.ok ? await stateResp.json() : {};
+
+    renderIncidentView(currentIncident, {...state, post_mortem: result.post_mortem_preview || state.post_mortem}, 'done');
+    showToast(`Workflow complete — ${result.execution_status || decision}`);
+
+    // Auto-switch to post-mortem tab
+    setTimeout(() => switchTab('postmortem'), 500);
+  } catch(e) {
+    showToast('Decision failed: ' + e.message, true);
+  }
+}
+
+// Server health polling
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/health`, {signal: AbortSignal.timeout(2000)});
+    const ok = r.ok;
+    document.getElementById('serverDot').style.background = ok ? '#3fb950' : '#da3633';
+    document.getElementById('serverStatus').textContent = ok ? 'API server online' : 'API server offline';
+  } catch {
+    document.getElementById('serverDot').style.background = '#da3633';
+    document.getElementById('serverStatus').textContent = 'API server offline — run: python main.py';
+  }
+}
+
+checkHealth();
+setInterval(checkHealth, 5000);
+loadScenario(0);
+</script>
+</body>
+</html>

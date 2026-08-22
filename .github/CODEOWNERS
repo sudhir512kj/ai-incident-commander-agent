@@ -1,0 +1,36 @@
+# CODEOWNERS — reviewers are auto-requested on PRs touching these paths
+# Format: <pattern> <@user or @org/team>
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Global fallback — all files require review from a core maintainer
+* @sudhir512kj
+
+# Core agent logic
+/agents/                    @sudhir512kj
+/orchestrator.py            @sudhir512kj
+
+# Safety-critical paths — require explicit sign-off
+/guardrails/                @sudhir512kj
+/execution/                 @sudhir512kj
+/sandbox/                   @sudhir512kj
+
+# API surface
+/api/                       @sudhir512kj
+
+# Infrastructure tooling
+/tools/                     @sudhir512kj
+/mcp_servers/               @sudhir512kj
+/realworld/                 @sudhir512kj
+
+# Knowledge base
+/knowledge/                 @sudhir512kj
+
+# CI/CD — changes require maintainer approval
+/.github/                   @sudhir512kj
+
+# Tests — must not be deleted without justification
+/tests/                     @sudhir512kj
+
+# Docs
+/docs/                      @sudhir512kj
+README.md                   @sudhir512kj
